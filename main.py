@@ -4,6 +4,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox
 import subprocess
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from PIL import Image
 from pillow_heif import register_heif_opener
 
@@ -94,8 +95,32 @@ def show_completion_dialog(converted_count, failed_files, output_folder):
     # Make the dialog wait for user interaction
     dialog.wait_window()
 
+def convert_single_heic_file(file_path, output_folder):
+    """Convert a single HEIC file to PNG - designed for parallel processing"""
+    try:
+        with Image.open(file_path) as img:
+            # Create output filename
+            file_stem = Path(file_path).stem
+            png_path = output_folder / f"{file_stem}.png"
+            
+            # Save as PNG
+            img.save(png_path, "PNG")
+            return {
+                'success': True,
+                'input_file': Path(file_path).name,
+                'output_file': png_path.name,
+                'error': None
+            }
+    except Exception as e:
+        return {
+            'success': False,
+            'input_file': Path(file_path).name,
+            'output_file': None,
+            'error': str(e)
+        }
+
 def convert_heic_to_png(selected_files):
-    """Convert selected HEIC files to PNG"""
+    """Convert selected HEIC files to PNG using parallel processing"""
     if not selected_files:
         messagebox.showinfo("Sin archivos seleccionados", "No se seleccionaron archivos HEIC para convertir.")
         return
@@ -106,24 +131,33 @@ def convert_heic_to_png(selected_files):
     converted_count = 0
     failed_files = []
     
-    print(f"Converting {len(selected_files)} files to PNG...")
+    print(f"Converting {len(selected_files)} files to PNG using parallel processing...")
     print(f"Output folder: {output_folder}")
     
-    for file_path in selected_files:
-        try:
-            with Image.open(file_path) as img:
-                # Create output filename
-                file_stem = Path(file_path).stem
-                png_path = output_folder / f"{file_stem}.png"
-                
-                # Save as PNG
-                img.save(png_path, "PNG")
-                print(f"✓ Converted {Path(file_path).name} to {png_path.name}")
+    # Determine optimal number of threads (max 8, but at least 1)
+    max_workers = min(8, len(selected_files), os.cpu_count() or 1)
+    print(f"Using {max_workers} threads for parallel processing...")
+    
+    # Use ThreadPoolExecutor for parallel processing
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        # Submit all conversion tasks
+        future_to_file = {
+            executor.submit(convert_single_heic_file, file_path, output_folder): file_path 
+            for file_path in selected_files
+        }
+        
+        # Process completed tasks as they finish
+        for future in as_completed(future_to_file):
+            result = future.result()
+            
+            if result['success']:
+                print(f"✓ Converted {result['input_file']} to {result['output_file']}")
                 converted_count += 1
-                
-        except Exception as e:
-            failed_files.append(Path(file_path).name)
-            print(f"✗ Failed to convert {Path(file_path).name}: {e}")
+            else:
+                print(f"✗ Failed to convert {result['input_file']}: {result['error']}")
+                failed_files.append(result['input_file'])
+    
+    print(f"\nConversion completed! Processed {len(selected_files)} files in parallel.")
     
     # Show completion dialog with folder open option
     show_completion_dialog(converted_count, failed_files, output_folder)

@@ -1,18 +1,26 @@
 # HEIC to PNG Converter
 
-A user-friendly Python application with a Spanish GUI interface for converting HEIC images to PNG format. Designed to be accessible for non-technical users with an intuitive file selection interface and automatic output management.
+A high-performance Python application with a Spanish GUI interface for converting HEIC images to PNG format. Features parallel processing for fast conversions and is designed to be accessible for non-technical users with an intuitive file selection interface and automatic output management.
 
 ## Features
 
-- **Spanish GUI Interface**: All dialogs and messages in Spanish for easy use by Spanish speakers
-- **Interactive File Selection**: Select specific HEIC files using a graphical file dialog
-- **Selective Conversion**: Choose individual files instead of converting entire folders
-- **Automatic Output Management**: Creates unique output folders on the desktop with UUID naming (e.g., `output_5ec22271`)
-- **Visual Feedback**: 
-  - Console output shows conversion progress
+- **⚡ Parallel Processing**: Uses ThreadPoolExecutor for fast multi-threaded conversions
+- **🇪🇸 Spanish GUI Interface**: All dialogs and messages in Spanish for easy use by Spanish speakers
+- **📁 Interactive File Selection**: Select specific HEIC files using a graphical file dialog
+- **🎯 Selective Conversion**: Choose individual files instead of converting entire folders
+- **🗂️ Automatic Output Management**: Creates unique output folders on the desktop with UUID naming (e.g., `output_5ec22271`)
+- **📊 Visual Feedback**: 
+  - Console output shows conversion progress and thread usage
   - Completion dialog with conversion summary
   - "Abrir Carpeta" button to instantly open the output folder
-- **Standalone Executable**: Can be built as a single .exe file for easy distribution
+- **📦 Standalone Executable**: Can be built as a single .exe file for easy distribution
+
+## Performance
+
+- **Multi-threading**: Automatically uses optimal number of threads (up to 8) based on CPU cores and file count
+- **Parallel Processing**: Multiple images converted simultaneously for significant speed improvements
+- **Thread Safety**: Each conversion task runs independently for maximum efficiency
+- **Smart Threading**: Adapts thread count based on workload size
 
 ## Screenshots & User Experience
 
@@ -52,6 +60,7 @@ uv run main.py
 - pillow
 - tkinter (usually included with Python)
 - pyinstaller (for building executable)
+- concurrent.futures (included in Python standard library)
 
 ## Installation
 
@@ -82,6 +91,7 @@ uv run build_exe.py
 - **Self-Contained**: All dependencies included
 - **Cross-Machine**: Works on any Windows computer
 - **GUI Only**: No console window (clean user experience)
+- **⚡ Parallel Processing**: Multi-threaded conversions for speed
 
 ## Project Structure
 
